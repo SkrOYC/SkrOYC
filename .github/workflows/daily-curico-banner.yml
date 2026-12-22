@@ -33,19 +33,19 @@ jobs:
             --signature "SkrOYC" \
             --show-hud
 
-      - name: Generate daily Git Wrapped card
+      - name: Generate daily Git Wrapped cards
         run: |
           bun scripts/build-git-wrapped.ts \
             --username "SkrOYC" \
-            --out assets/git-wrapped.svg
+            --out-dir assets
 
       - name: Commit updated assets
         run: |
-          if git diff --quiet -- assets/banner-day.svg assets/banner-night.svg assets/git-wrapped.svg; then
+          if git diff --quiet -- assets/banner-day.svg assets/banner-night.svg assets/git-wrapped-light.svg assets/git-wrapped-dark.svg; then
             echo "No profile asset changes to commit."
             exit 0
           fi
-          git add assets/banner-day.svg assets/banner-night.svg assets/git-wrapped.svg
+          git add assets/banner-day.svg assets/banner-night.svg assets/git-wrapped-light.svg assets/git-wrapped-dark.svg
           git -c user.name="github-actions[bot]" \
               -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
               commit -m "chore(profile): update daily Curicó weather and Git Wrapped card"

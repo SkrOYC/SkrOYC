@@ -27,7 +27,60 @@ const MONTHS = [
   "July", "August", "September", "October", "November", "December",
 ];
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-const HEATMAP_COLORS = ["#112414", "#194821", "#226F2F", "#2EA141", "#39D353"];
+interface Theme {
+  name: "light" | "dark";
+  bg: string;
+  fg: string;
+  pillBg: string;
+  pillFg: string;
+  card: {
+    commits: { bg: string; fg: string };
+    streak: { bg: string; fg: string };
+    month: { bg: string; fg: string };
+    day: { bg: string; fg: string };
+    stars: { bg: string; fg: string };
+  };
+  barInactive: string;
+  heatmap: string[];
+  languageColors: string[];
+}
+
+const THEMES: Record<"light" | "dark", Theme> = {
+  dark: {
+    name: "dark",
+    bg: COLOR.ink,
+    fg: COLOR.paper,
+    pillBg: COLOR.paper,
+    pillFg: COLOR.ink,
+    card: {
+      commits: { bg: COLOR.lime, fg: COLOR.ink },
+      streak: { bg: COLOR.pink, fg: COLOR.ink },
+      month: { bg: COLOR.lilac, fg: COLOR.ink },
+      day: { bg: COLOR.tangerine, fg: COLOR.ink },
+      stars: { bg: COLOR.cobalt, fg: COLOR.paper },
+    },
+    barInactive: "#8EAA2D",
+    heatmap: ["#112414", "#194821", "#226F2F", "#2EA141", "#39D353"],
+    languageColors: [COLOR.lime, COLOR.pink, COLOR.lilac, COLOR.tangerine, COLOR.cobalt],
+  },
+  light: {
+    name: "light",
+    bg: COLOR.paper,
+    fg: COLOR.ink,
+    pillBg: COLOR.ink,
+    pillFg: COLOR.paper,
+    card: {
+      commits: { bg: COLOR.cobalt, fg: COLOR.paper },
+      streak: { bg: COLOR.pink, fg: COLOR.ink },
+      month: { bg: COLOR.lime, fg: COLOR.ink },
+      day: { bg: COLOR.tangerine, fg: COLOR.ink },
+      stars: { bg: COLOR.lilac, fg: COLOR.ink },
+    },
+    barInactive: "#747CF9",
+    heatmap: ["#D9D7D2", "#AFADA9", "#81807D", "#464544", "#0B0B0B"],
+    languageColors: [COLOR.cobalt, COLOR.pink, COLOR.lime, COLOR.tangerine, COLOR.lilac],
+  },
+};
 
 // Ink metrics for the Archivo display/body face, matching the wrapped card renderer.
 const DISPLAY_WIDTHS = [
@@ -162,7 +215,7 @@ function dateKey(d: Date): string {
   return d.toISOString().slice(0, 10);
 }
 
-function buildHeatmap(data: WrappedData, x0: number, y0: number, width: number, height: number): string {
+function buildHeatmap(data: WrappedData, x0: number, y0: number, width: number, height: number, colors: string[]): string {
   const year = data.year;
   const byDate = new Map(data.calendar.map((d) => [d.date, d.count]));
   const jan1 = new Date(Date.UTC(year, 0, 1));
@@ -190,7 +243,7 @@ function buildHeatmap(data: WrappedData, x0: number, y0: number, width: number, 
       const level = count === 0 ? 0 : count <= q1 ? 1 : count <= q2 ? 2 : count <= q3 ? 3 : 4;
       const x = x0 + c * (cellW + gapX);
       const y = y0 + r * (cellH + gapY);
-      cells.push(`<rect x="${f(x)}" y="${f(y)}" width="${f(cellW)}" height="${f(cellH)}" rx="1" fill="${HEATMAP_COLORS[level]}"/>`);
+      cells.push(`<rect x="${f(x)}" y="${f(y)}" width="${f(cellW)}" height="${f(cellH)}" rx="1" fill="${colors[level]}"/>`);
     }
   }
   return `<g id="heatmap">${cells.join("")}</g>`;
@@ -205,6 +258,7 @@ function buildSvg(
   summary: ReturnType<typeof computeSummary>,
   avatarDataUri: string,
   fontCss: string,
+  theme: Theme,
 ): string {
   const display = `'GW Archivo', 'Archivo Expanded', Archivo, sans-serif`;
   const body = `'GW Archivo', Archivo, 'Archivo Expanded', sans-serif`;
@@ -244,12 +298,12 @@ function buildSvg(
   for (let i = 0; i < 12; i++) {
     const h = Math.max(5, Math.round((summary.monthly[i]! / maxMonth) * 52));
     const x = barInnerX + i * (barW + 4);
-    const fill = i === summary.bestMonthIndex ? COLOR.ink : "#8EAA2D";
+    const fill = i === summary.bestMonthIndex ? theme.card.commits.fg : theme.barInactive;
     bars.push(`<rect x="${f(x)}" y="${f(256 - h)}" width="${f(barW)}" height="${h}" rx="3" fill="${fill}"/>`);
   }
 
   // --- language bar + legend ---
-  const langColors = [COLOR.lime, COLOR.pink, COLOR.lilac, COLOR.tangerine, COLOR.cobalt];
+  const langColors = theme.languageColors;
   let barCursor = 480;
   const barRects: string[] = [];
   for (let i = 0; i < summary.languages.length; i++) {
@@ -267,7 +321,7 @@ function buildSvg(
     legendItems.push(
       `<g>` +
         `<rect x="${f(legendCursor)}" y="573" width="13" height="13" rx="3" fill="${color}"/>` +
-        `<text x="${f(legendCursor + 20)}" y="585.5" font-family="${mono}" font-size="15" font-weight="700" fill="${COLOR.paper}">${escapeXml(text)}</text>` +
+        `<text x="${f(legendCursor + 20)}" y="585.5" font-family="${mono}" font-size="15" font-weight="700" fill="${theme.fg}">${escapeXml(text)}</text>` +
       `</g>`,
     );
     legendCursor += 13 + 7 + text.length * 9 + 18;
@@ -291,58 +345,58 @@ function buildSvg(
     <clipPath id="avatar-clip"><rect x="40" y="40" width="104" height="104" rx="16"/></clipPath>
     <clipPath id="lang-bar-clip"><rect x="480" y="532" width="680" height="26" rx="13"/></clipPath>
   </defs>
-  <rect width="${W}" height="${H}" fill="${COLOR.ink}"/>
+  <rect width="${W}" height="${H}" fill="${theme.bg}"/>
 
   <g clip-path="url(#avatar-clip)">
     <image x="40" y="40" width="104" height="104" href="${avatarDataUri}" preserveAspectRatio="xMidYMid slice"/>
   </g>
-  <rect x="${pillX}" y="${pillY}" width="${pillW}" height="40" rx="20" fill="${COLOR.paper}"/>
-  <text x="${f(pillTextX)}" y="98" text-anchor="middle" font-family="${mono}" font-size="${pillFontSize}" font-weight="700" fill="${COLOR.ink}">${escapeXml(pillText)}</text>
+  <rect x="${pillX}" y="${pillY}" width="${pillW}" height="40" rx="20" fill="${theme.pillBg}"/>
+  <text x="${f(pillTextX)}" y="98" text-anchor="middle" font-family="${mono}" font-size="${pillFontSize}" font-weight="700" fill="${theme.pillFg}">${escapeXml(pillText)}</text>
 
-  <text x="40" y="226.5" font-family="${display}" font-size="82" font-weight="900" font-stretch="125%" letter-spacing="${-0.05 * 82}" fill="${COLOR.paper}">My</text>
-  <text x="40" y="301.5" font-family="${display}" font-size="82" font-weight="900" font-stretch="125%" letter-spacing="${-0.05 * 82}" fill="${COLOR.paper}">${data.year}</text>
-  <text x="40" y="354" font-family="${mono}" font-size="24" font-weight="700" fill="${COLOR.paper}">@${escapeXml(data.username)}</text>
+  <text x="40" y="226.5" font-family="${display}" font-size="82" font-weight="900" font-stretch="125%" letter-spacing="${-0.05 * 82}" fill="${theme.fg}">My</text>
+  <text x="40" y="301.5" font-family="${display}" font-size="82" font-weight="900" font-stretch="125%" letter-spacing="${-0.05 * 82}" fill="${theme.fg}">${data.year}</text>
+  <text x="40" y="354" font-family="${mono}" font-size="24" font-weight="700" fill="${theme.fg}">@${escapeXml(data.username)}</text>
 
-  ${buildHeatmap(data, 40, 489, 400, 51)}
+  ${buildHeatmap(data, 40, 489, 400, 51, theme.heatmap)}
 
   <!-- footer brand -->
-  <rect x="40" y="567" width="18" height="18" rx="4" fill="${COLOR.paper}"/>
-  <text x="68.5" y="584" font-family="${mono}" font-size="21.5" font-weight="700" letter-spacing="0.4945" fill="${COLOR.paper}">git-wrapped.com</text>
-  <text x="286" y="580" font-family="${mono}" font-size="12" font-weight="700" letter-spacing="${0.05 * 12}" fill="${COLOR.paper}" opacity="0.65">POWERED BY</text>
-  <g transform="translate(371 568) scale(${15 / 121})" fill="${COLOR.paper}">
+  <rect x="40" y="567" width="18" height="18" rx="4" fill="${theme.fg}"/>
+  <text x="68.5" y="584" font-family="${mono}" font-size="21.5" font-weight="700" letter-spacing="0.4945" fill="${theme.fg}">git-wrapped.com</text>
+  <text x="286" y="580" font-family="${mono}" font-size="12" font-weight="700" letter-spacing="${0.05 * 12}" fill="${theme.fg}" opacity="0.65">POWERED BY</text>
+  <g transform="translate(371 568) scale(${15 / 121})" fill="${theme.fg}">
     ${creemPaths.map((d) => `<path d="${d}"/>`).join("")}
   </g>
 
   <!-- commits card -->
-  ${buildCard(480, 40, 390, 236, COLOR.lime)}
-  <text x="504" y="77" font-family="${mono}" font-size="16" font-weight="700" letter-spacing="${0.14 * 16}" fill="${COLOR.ink}">COMMITS</text>
-  <text x="504" y="161.5" font-family="${display}" font-size="${commitsFontSize}" font-weight="900" font-stretch="125%" letter-spacing="${-0.05 * commitsFontSize}" fill="${COLOR.ink}">${escapeXml(commitsText)}</text>
+  ${buildCard(480, 40, 390, 236, theme.card.commits.bg)}
+  <text x="504" y="77" font-family="${mono}" font-size="16" font-weight="700" letter-spacing="${0.14 * 16}" fill="${theme.card.commits.fg}">COMMITS</text>
+  <text x="504" y="161.5" font-family="${display}" font-size="${commitsFontSize}" font-weight="900" font-stretch="125%" letter-spacing="${-0.05 * commitsFontSize}" fill="${theme.card.commits.fg}">${escapeXml(commitsText)}</text>
   <g id="month-bars">${bars.join("")}</g>
 
   <!-- streak card -->
-  ${buildCard(884, 40, 276, 236, COLOR.pink)}
-  <text x="908" y="77" font-family="${mono}" font-size="16" font-weight="700" letter-spacing="${0.14 * 16}" fill="${COLOR.ink}">STREAK</text>
-  <text x="908" y="208.5" font-family="${display}" font-size="${streakFontSize}" font-weight="900" font-stretch="125%" letter-spacing="${-0.04 * streakFontSize}" fill="${COLOR.ink}">${escapeXml(streakText)}</text>
-  <text x="908" y="248.8" font-family="${body}" font-size="23.2" font-weight="800" font-stretch="105%" letter-spacing="${-0.005 * 23.2}" fill="${COLOR.ink}">days in a row</text>
+  ${buildCard(884, 40, 276, 236, theme.card.streak.bg)}
+  <text x="908" y="77" font-family="${mono}" font-size="16" font-weight="700" letter-spacing="${0.14 * 16}" fill="${theme.card.streak.fg}">STREAK</text>
+  <text x="908" y="208.5" font-family="${display}" font-size="${streakFontSize}" font-weight="900" font-stretch="125%" letter-spacing="${-0.04 * streakFontSize}" fill="${theme.card.streak.fg}">${escapeXml(streakText)}</text>
+  <text x="908" y="248.8" font-family="${body}" font-size="23.2" font-weight="800" font-stretch="105%" letter-spacing="${-0.005 * 23.2}" fill="${theme.card.streak.fg}">days in a row</text>
 
   <!-- best month card -->
-  ${buildCard(480, 290, 244, 150, COLOR.lilac)}
-  <text x="502" y="325" font-family="${mono}" font-size="16" font-weight="700" letter-spacing="${0.14 * 16}" fill="${COLOR.ink}">BEST MONTH</text>
-  <text x="502" y="413.6" font-family="${display}" font-size="${monthFontSize}" font-weight="900" font-stretch="125%" letter-spacing="${-0.04 * monthFontSize}" fill="${COLOR.ink}">${escapeXml(monthText)}</text>
+  ${buildCard(480, 290, 244, 150, theme.card.month.bg)}
+  <text x="502" y="325" font-family="${mono}" font-size="16" font-weight="700" letter-spacing="${0.14 * 16}" fill="${theme.card.month.fg}">BEST MONTH</text>
+  <text x="502" y="413.6" font-family="${display}" font-size="${monthFontSize}" font-weight="900" font-stretch="125%" letter-spacing="${-0.04 * monthFontSize}" fill="${theme.card.month.fg}">${escapeXml(monthText)}</text>
 
   <!-- best day card -->
-  ${buildCard(738, 290, 204, 150, COLOR.tangerine)}
-  <text x="760" y="325" font-family="${mono}" font-size="16" font-weight="700" letter-spacing="${0.14 * 16}" fill="${COLOR.ink}">BEST DAY</text>
-  <text x="760" y="409.6" font-family="${display}" font-size="${dayFontSize}" font-weight="900" font-stretch="125%" letter-spacing="${-0.04 * dayFontSize}" fill="${COLOR.ink}">${escapeXml(dayText)}</text>
+  ${buildCard(738, 290, 204, 150, theme.card.day.bg)}
+  <text x="760" y="325" font-family="${mono}" font-size="16" font-weight="700" letter-spacing="${0.14 * 16}" fill="${theme.card.day.fg}">BEST DAY</text>
+  <text x="760" y="409.6" font-family="${display}" font-size="${dayFontSize}" font-weight="900" font-stretch="125%" letter-spacing="${-0.04 * dayFontSize}" fill="${theme.card.day.fg}">${escapeXml(dayText)}</text>
 
   <!-- stars card -->
-  ${buildCard(956, 290, 204, 150, COLOR.cobalt)}
-  <text x="978" y="325" font-family="${mono}" font-size="16" font-weight="700" letter-spacing="${0.14 * 16}" fill="${COLOR.paper}">STARS</text>
-  <text x="978" y="409.2" font-family="${display}" font-size="${starsFontSize}" font-weight="900" font-stretch="125%" letter-spacing="${-0.03 * starsFontSize}" fill="${COLOR.paper}">${escapeXml(starsText)}</text>
+  ${buildCard(956, 290, 204, 150, theme.card.stars.bg)}
+  <text x="978" y="325" font-family="${mono}" font-size="16" font-weight="700" letter-spacing="${0.14 * 16}" fill="${theme.card.stars.fg}">STARS</text>
+  <text x="978" y="409.2" font-family="${display}" font-size="${starsFontSize}" font-weight="900" font-stretch="125%" letter-spacing="${-0.03 * starsFontSize}" fill="${theme.card.stars.fg}">${escapeXml(starsText)}</text>
 
   <!-- languages -->
-  <text x="480" y="515" font-family="${mono}" font-size="16" font-weight="700" letter-spacing="${0.14 * 16}" fill="${COLOR.paper}">LANGUAGES</text>
-  <text x="1160" y="514.3" text-anchor="end" font-family="${display}" font-size="28" font-weight="900" font-stretch="125%" letter-spacing="${-0.036 * 28}" fill="${COLOR.paper}">${escapeXml(titleText)}</text>
+  <text x="480" y="515" font-family="${mono}" font-size="16" font-weight="700" letter-spacing="${0.14 * 16}" fill="${theme.fg}">LANGUAGES</text>
+  <text x="1160" y="514.3" text-anchor="end" font-family="${display}" font-size="28" font-weight="900" font-stretch="125%" letter-spacing="${-0.036 * 28}" fill="${theme.fg}">${escapeXml(titleText)}</text>
   <g clip-path="url(#lang-bar-clip)">${barRects.join("")}</g>
   <g id="language-legend">${legendItems.join("")}</g>
 </svg>
@@ -385,7 +439,7 @@ async function main() {
   const args = parseCli(Bun.argv.slice(2));
   const username = typeof args.username === "string" ? args.username : "SkrOYC";
   const year = Number(typeof args.year === "string" ? args.year : new Date().getFullYear());
-  const outPath = typeof args.out === "string" ? args.out : "assets/git-wrapped.svg";
+  const outDir = typeof args["out-dir"] === "string" ? args["out-dir"] : "assets";
   const data: WrappedData = typeof args["data-file"] === "string"
     ? (await Bun.file(args["data-file"]).json()) as WrappedData
     : await fetchWrapped(username, year);
@@ -400,9 +454,20 @@ async function main() {
     `@font-face{font-family:'GW Mono';font-style:normal;font-weight:400 800;src:url(data:font/woff2;base64,${mono}) format('woff2');}`;
 
   const summary = computeSummary(data);
-  const svg = buildSvg(data, summary, avatarDataUri, fontCss);
-  await Bun.write(outPath, svg);
-  console.log(JSON.stringify({ out: outPath, username: data.username, year: data.year, summary: { ...summary, monthly: undefined } }, null, 2));
+  const requestedTheme = typeof args.theme === "string" ? args.theme : null;
+  const themeNames = (requestedTheme ? [requestedTheme] : ["light", "dark"]) as Array<keyof typeof THEMES>;
+  const outputs = [];
+  for (const themeName of themeNames) {
+    const theme = THEMES[themeName];
+    if (!theme) throw new Error(`Unknown theme "${themeName}". Expected light or dark.`);
+    const outPath = typeof args.out === "string" && themeNames.length === 1
+      ? args.out
+      : `${outDir}/git-wrapped-${themeName}.svg`;
+    const svg = buildSvg(data, summary, avatarDataUri, fontCss, theme);
+    await Bun.write(outPath, svg);
+    outputs.push({ theme: themeName, out: outPath, bytes: Buffer.byteLength(svg) });
+  }
+  console.log(JSON.stringify({ username: data.username, year: data.year, summary: { ...summary, monthly: undefined }, outputs }, null, 2));
 }
 
 if (import.meta.main) {
