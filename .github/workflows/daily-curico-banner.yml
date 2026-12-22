@@ -1,0 +1,46 @@
+name: Daily Curicó Banner
+
+on:
+  schedule:
+    - cron: "0 9 * * *" # 06:00 Chile time (UTC-3; 05:00 during UTC-4 winter)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: daily-curico-banner
+  cancel-in-progress: false
+
+jobs:
+  update-banner:
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.5.0
+
+      - name: Generate daily weather banners
+        run: |
+          bun scripts/build-banner.ts --daily \
+            --assets-dir assets/plates \
+            --out-dir assets \
+            --signature "SkrOYC" \
+            --show-hud
+
+      - name: Commit updated banners
+        run: |
+          if git diff --quiet -- assets/banner-day.svg assets/banner-night.svg; then
+            echo "No banner changes to commit."
+            exit 0
+          fi
+          git add assets/banner-day.svg assets/banner-night.svg
+          git -c user.name="github-actions[bot]" \
+              -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit -m "chore(banner): update daily Curicó weather"
+          git push
