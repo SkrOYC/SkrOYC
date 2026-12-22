@@ -4,6 +4,6 @@
   <img alt="Curicó, Chile — daily weather voxel panorama" src="./assets/banner-day.svg">
 </picture>
 
-[![My 2026 GitHub Wrapped](https://git-wrapped.com/api/github/wrapped-card?username=SkrOYC&theme=0)](https://git-wrapped.com/profiles/SkrOYC)
+[![My 2026 GitHub Wrapped](./assets/git-wrapped.svg)](https://git-wrapped.com/profiles/SkrOYC)
 
 <sub>Daily weather via <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0)</sub>
