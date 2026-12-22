@@ -6,4 +6,4 @@
 
 [![My 2026 GitHub Wrapped](https://git-wrapped.com/api/github/wrapped-card?username=SkrOYC&theme=0)](https://git-wrapped.com/profiles/SkrOYC)
 
-<sub>Curicó voxel panorama rendered with <a href="https://github.com/SkrOYC/my-town">my-town</a> · Daily weather via <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0)</sub>
+<sub>Daily weather via <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0)</sub>

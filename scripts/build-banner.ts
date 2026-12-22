@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 /**
  * Pure Bun/TypeScript hybrid 2D SVG banner builder for Curicó, Chile.
- * Zero external dependencies — designed to run identically in `my-town` and `SkrOYC/SkrOYC` CI.
+ * Zero external dependencies — designed for `SkrOYC/SkrOYC` daily CI.
  *
  * Single SVG mode:
  *   bun scripts/build-banner.ts \
@@ -104,7 +104,7 @@ export interface WeatherInfo {
 const DEFAULT_LAT = -34.9828;
 const DEFAULT_LON = -71.2394;
 const DEFAULT_TZ = "America/Santiago";
-const USER_AGENT = "curico-voxel-banner/1.0 (+https://github.com/SkrOYC/my-town)";
+const USER_AGENT = "curico-voxel-banner/1.0 (+https://github.com/SkrOYC/SkrOYC)";
 
 const WMO_LABELS: Record<number, string> = {
   0: "Clear",
