@@ -113,6 +113,6 @@
     <g id="weather"/>
     <rect id="vignette" width="1440" height="480" fill="url(#vignette-grad)" pointer-events="none"/>
     <g id="signature"><ellipse cx="81.1" cy="40.7" rx="80.6" ry="29.9" fill="url(#sig-scrim)"/><text x="33.2" y="50.8" font-family="Georgia, 'Times New Roman', serif" font-style="italic" font-size="26" letter-spacing="0.7" fill="#090712" opacity="0.72">SkrOYC</text><text x="31.7" y="49.0" font-family="Georgia, 'Times New Roman', serif" font-style="italic" font-size="26" letter-spacing="0.7" fill="#fff3dc" opacity="0.96">SkrOYC</text></g>
-    <g id="hud"><rect x="1195.1" y="23" width="219" height="23" rx="11.5" fill="#090b12" fill-opacity="0.46" stroke="#ffffff" stroke-opacity="0.18" stroke-width="1"/><text x="1304.6" y="38.4" text-anchor="middle" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12" font-weight="500" letter-spacing="0.3" fill="#f4f6fb" opacity="0.92">Curicó · 13°/32°C · Overcast</text></g>
+    <g id="hud"><rect x="1195.1" y="23" width="219" height="23" rx="11.5" fill="#090b12" fill-opacity="0.46" stroke="#ffffff" stroke-opacity="0.18" stroke-width="1"/><text x="1304.6" y="38.4" text-anchor="middle" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="12" font-weight="500" letter-spacing="0.3" fill="#f4f6fb" opacity="0.92">Curicó · 15°/31°C · Overcast</text></g>
   </g>
 </svg>
